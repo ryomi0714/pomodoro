@@ -1,0 +1,17 @@
+{
+  "name": "Jinnie 뽀모도로",
+  "short_name": "뽀모도로",
+  "description": "잠금화면에서도 조작할 수 있는 토마토 타이머",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ebe8e1",
+  "theme_color": "#ebe8e1",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

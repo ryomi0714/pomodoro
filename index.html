@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jinnie 뽀모도로</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ebe8e1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="뽀모도로">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 책상 위 플라스틱 타이머처럼 단정하고 다정한
+   IDEA: 실물 비주얼 타이머 — 남은 시간만큼 빨간 원판, 가운데 손잡이
+   PICTURE: 그림자 진 본체(네모·동그라미·꽃) 안에 분 눈금 다이얼
+   COLOUR and TYPE: 크림/옐로/그린 본체, 빨간 원판, 휴식은 초록 원판 / Outfit + Noto Sans KR
+   LAYOUT: 단계 탭 → 타이머 본체 → 숫자 → 버튼 → 꾸미기 → 할 일 → 오늘 기록 → 설정 */
+:root{color-scheme:light dark;--page:light-dark(#ebe8e1,#1c1b19);--panel:light-dark(#fff,#2a2826);--ink:light-dark(#272522,#f1eee8);--mute:light-dark(#7d776e,#a9a297);--line:light-dark(#dcd7ce,#3d3a36);
+  --disc:#e23b2e;--body:#f4f1ea;--body2:#dcd6ca;--face:#fbfaf6;--num:#2b2925;--knob:#f7f4ee}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+body.c-yellow{--page:light-dark(#f5ead2,#231d12);--body:#f0ad2e;--body2:#c9861a;--face:#f8f1dd;--num:#d4352a;--knob:#f6efe0}
+body.c-sky{--page:light-dark(#eaf5fd,#121b22);--body:#a9d8f5;--body2:#5fa9d8;--face:#fbfdff;--num:#2a5d84;--knob:#f7fbff}
+body.c-sky,.embed body.c-sky{background:repeating-conic-gradient(light-dark(#d9edfb,#16222c) 0 25%,light-dark(#f4faff,#121b22) 0 50%) 0 0/96px 96px!important}
+body.c-green{--page:light-dark(#e4e9e1,#161c18);--body:#2e5b44;--body2:#1d3d2d;--face:#f3efe3;--num:#24221f;--knob:#f3efe3}
+body.brk{--disc:#3e9466}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+button,input{font:inherit;color:inherit}
+.num{font-family:Outfit,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.embed #pin,.embed #mini,.embed #install,.embed .row2,.embed .miniX{display:none!important}
+.embed body{background:transparent}
+.embed body.mini{background:var(--page)}
+.done{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(30,20,10,.35);padding:12px}
+.doneCard{background:var(--panel);border-radius:22px;padding:clamp(14px,4vh,26px) clamp(16px,5vw,30px);text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);max-width:min(92vw,380px);animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{0%{transform:scale(.85);opacity:0}}
+.doneIc{font-size:clamp(30px,10vh,48px);line-height:1.1}
+.doneCard b{display:block;font-size:clamp(16px,6vh,21px);margin:4px 0 2px;word-break:keep-all}
+.doneCard p{margin:0 0 clamp(8px,3vh,16px);color:var(--mute);font-size:14px}
+.doneBtns{display:flex;gap:8px;justify-content:center}
+.pip-note{text-align:center;padding:60px 20px;color:var(--mute)}.pip-note p{margin:0 0 14px}
+body.pip{background:var(--page)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:540px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(4vw,14px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(4vw,14px,env(safe-area-inset-left))}
+button,summary,.sw,.shp{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tip{font-size:13px;color:var(--mute);margin:10px 0 0;line-height:1.6}.tip b{color:var(--ink)}
+.lockon{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);justify-content:center;width:100%;margin-top:6px;min-height:1.3em}
+.lockon i{width:7px;height:7px;border-radius:50%;background:#3e9466}
+.tabs{display:flex;gap:4px;background:var(--panel);border-radius:99px;padding:4px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.tabs button{flex:1;height:40px;border:0;border-radius:99px;background:none;cursor:pointer;color:var(--mute);font-size:15px;font-weight:500}
+.tabs button.on{background:var(--disc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--disc);outline-offset:2px}
+.dev{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:22px auto 0}
+.dev svg.body{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 18px 18px rgba(60,40,20,.18)) drop-shadow(0 3px 4px rgba(60,40,20,.12))}
+#dial{cursor:grab;touch-action:none}
+body.run #dial{cursor:default}
+.read{text-align:center;margin-top:14px}
+.left{font-size:clamp(48px,14vw,64px);font-weight:600;line-height:1;letter-spacing:.01em}
+.ph{font-size:14px;color:var(--mute);margin-top:6px;display:flex;justify-content:center;gap:8px;align-items:center}
+.sets{display:inline-flex;gap:5px}
+.sets i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--disc)}
+.sets i.f{background:var(--disc)}
+.motto{text-align:center;font-weight:700;font-size:16px;color:var(--disc);margin-top:8px;word-break:keep-all}
+body.mini .motto{display:none}
+.hint{font-size:12px;color:var(--mute);text-align:center;margin-top:2px;min-height:1.2em}
+/* 토마토 친구 */
+.pal{position:absolute;right:2%;top:-7%;width:24%;aspect-ratio:1;cursor:pointer;z-index:2}
+.pal svg{width:100%;height:100%;overflow:visible}
+.pal .bd{transform-origin:50px 92px}
+body.run .pal .bd{animation:hop 1.8s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-4px) scale(.98,1.02)}55%{transform:translateY(0) scale(1.04,.96)}}
+.pal .ey{transform-box:fill-box;transform-origin:center}
+body.run .pal .ey{animation:blk 3.6s infinite}
+@keyframes blk{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.pal .o,.pal .s,.pal .fl,.pal .zz{display:none}
+body.run:not(.brk) .pal .o{display:inline}
+body.brk .pal .s,body.brk .pal .zz{display:inline}
+body:not(.run):not(.brk) .pal .fl{display:inline}
+.pal .zz text{animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+.pal.wig{animation:wig .5s}
+@keyframes wig{30%{transform:rotate(-8deg)}60%{transform:rotate(6deg)}}
+.say{position:absolute;right:26%;top:-5%;background:var(--panel);border-radius:12px;padding:4px 11px;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.1);z-index:3}
+.say.on{opacity:1}
+</style>
+<div class="wrap">
+  <div class="tabs" id="tabs" role="tablist">
+    <button data-p="focus" role="tab">집중</button>
+    <button data-p="short" role="tab">짧은 휴식</button>
+    <button data-p="long" role="tab">긴 휴식</button>
+  </div>
+
+  <div class="top">
+  <div class="dev" id="dev">
+    <div class="say" id="say"></div>
+    <div class="pal" id="pal" title="쓰다듬기">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g class="bd">
+        <ellipse cx="50" cy="95" rx="26" ry="3.5" fill="#000" opacity=".12"/>
+        <path d="M50 30C76 27 92 44 91 64C90 84 72 94 50 94C28 94 10 84 9 64C8 44 24 27 50 30Z" fill="#ef4b36"/>
+        <path d="M50 30C76 27 92 44 91 64C90 84 72 94 50 94" fill="none" stroke="#c9341f" stroke-width="2" opacity=".5"/>
+        <ellipse cx="27" cy="48" rx="5" ry="9" fill="#fff" opacity=".45" transform="rotate(-30 27 48)"/>
+        <path d="M50 34l-13-6 8 9-13 3 13 3-5 9 10-7 10 7-5-9 13-3-13-3 8-9z" fill="#3a9a52"/>
+        <path d="M49 33c0-8 3-14 9-18" stroke="#2c7d41" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <g fill="#3b1510" stroke="#3b1510">
+          <g class="o" stroke="none"><ellipse class="ey" cx="38" cy="62" rx="3.6" ry="4.6"/><ellipse class="ey" cx="62" cy="62" rx="3.6" ry="4.6"/></g>
+          <g class="s" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M33 63q5-5 10 0"/><path d="M57 63q5-5 10 0"/></g>
+          <g class="fl" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M34 62h8"/><path d="M58 62h8"/></g>
+          <path d="M46 70q4 4 8 0" fill="none" stroke-width="2.4" stroke-linecap="round"/>
+        </g>
+        <ellipse cx="29" cy="71" rx="6" ry="3.5" fill="#ffa494" opacity=".85"/><ellipse cx="71" cy="71" rx="6" ry="3.5" fill="#ffa494" opacity=".85"/>
+        <g class="zz" fill="var(--mute)" font-family="Outfit,sans-serif" font-weight="700"><text x="80" y="30" font-size="12">z</text><text x="89" y="20" font-size="9" style="animation-delay:.8s">z</text></g>
+      </g></svg>
+    </div>
+    <svg class="body" viewBox="0 0 300 300" aria-label="타이머 다이얼">
+      <defs>
+        <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+        <radialGradient id="gKnob" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="var(--knob)"/><stop offset="1" stop-color="#d9d3c8"/></radialGradient>
+        <pattern id="check" width="30" height="30" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="#e2f2fd"/><rect width="15" height="15" fill="#9fd2f3"/><rect x="15" y="15" width="15" height="15" fill="#9fd2f3"/></pattern>
+        <pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M9 0H0V9" fill="none" stroke="#c9a96a" stroke-width=".5" opacity=".5"/></pattern>
+        <clipPath id="faceClip"><path id="faceClipP"/></clipPath>
+        <filter id="kShadow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#3c2814" flood-opacity=".3"/></filter>
+      </defs>
+      <path id="shell" fill="var(--body)"/>
+      <path id="shellHi" fill="url(#gBody)"/>
+      <path id="rim" fill="var(--body2)" opacity=".55"/>
+      <path id="face" fill="var(--face)"/>
+      <path id="faceGrid" fill="url(#grid)"/>
+      <g clip-path="url(#faceClip)"><path id="faceIn" fill="none" stroke="#000" stroke-opacity=".10" stroke-width="10"/></g>
+      <g id="dial">
+        <circle cx="150" cy="150" r="96" fill="transparent"/>
+        <path id="disc" fill="var(--disc)"/>
+        <g id="ticks"></g>
+        <g id="nums" class="num" font-size="15" text-anchor="middle" dominant-baseline="central"></g>
+        <line x1="150" y1="150" x2="150" y2="72" stroke="#8a8378" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+      </g>
+      <g filter="url(#kShadow)"><circle cx="150" cy="150" r="27" fill="url(#gKnob)"/></g>
+      <circle cx="150" cy="150" r="26" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.2"/>
+    </svg>
+  </div>
+
+<style>
+.ctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.btn{height:44px;padding:0 18px;border-radius:99px;border:0;background:var(--panel);cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.08),inset 0 0 0 1px var(--line);font-size:15px}
+.btn:active{transform:translateY(1px)}
+.btn.big{min-width:140px;background:var(--disc);color:#fff;font-weight:700;font-size:17px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.on{box-shadow:inset 0 0 0 2px var(--disc);color:var(--disc)}
+.msg{text-align:center;font-size:14px;color:var(--mute);min-height:1.5em;margin-top:8px}
+.deco{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--mute);align-items:center}
+.deco div{display:flex;gap:6px;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw.on{box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--ink)}
+.shp{width:34px;height:34px;border:0;border-radius:10px;background:var(--panel);cursor:pointer;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)}
+.shp svg{width:20px;height:20px}
+.shp.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.task{margin-top:16px}
+.task input{width:100%;height:46px;border:0;border-radius:99px;background:var(--panel);padding:0 18px;font-size:16px;box-shadow:inset 0 0 0 1px var(--line)}
+.card{margin-top:14px;background:var(--panel);border-radius:20px;padding:14px 18px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.card h2 span{color:var(--mute);font-weight:400;font-size:14px}
+.log{list-style:none;margin:0;padding:0;font-size:14px;max-height:180px;overflow:auto}
+.log li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log time{color:var(--mute);flex:none}
+.log em{margin-left:auto;font-style:normal;color:var(--mute);flex:none}
+.empty{color:var(--mute);font-size:14px}
+.bask summary{list-style:none;display:flex;align-items:center;gap:14px;font-weight:400}
+.bask summary::-webkit-details-marker{display:none}
+.basket{width:132px;height:86px;flex:none;overflow:visible}
+.bt{display:grid;gap:1px}
+.bt b{font-size:16px}
+.bt span{font-size:14px;color:var(--mute)}
+.bt small{font-size:12px;color:var(--mute);opacity:.8}
+.bask[open] .bt small::after{content:" ▲"}.bask:not([open]) .bt small::after{content:" ▼"}
+.bask .log{margin-top:10px;border-top:1px dashed var(--line);padding-top:4px}
+.drop{animation:drop .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{0%{transform:translateY(-60px);opacity:0}60%{opacity:1}}
+summary{cursor:pointer;font-weight:700;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 14px;margin-top:12px}
+.grid label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.grid input[type=number]{height:40px;border:0;border-radius:12px;background:var(--page);padding:0 12px;font-size:16px;width:100%}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:14px!important}
+.chk input{width:18px;height:18px;accent-color:var(--disc)}
+/* 작게 보기: 창을 꽉 채우는 2단 배치 (다이얼 | 시간·각오·버튼·오늘 토마토) */
+.miniX,#curTask,.miniToday{display:none}
+.miniX svg{width:16px;height:16px}
+body.mini{height:100vh;overflow:hidden}
+body.mini .wrap{height:100vh;max-width:none;padding:10px 10px 10px 12px;display:flex;align-items:center}
+body.mini .tabs,body.mini .task,body.mini .card,body.mini .bask,body.mini .msg,body.mini .row2,body.mini .deco,body.mini .hint,body.mini #reset,body.mini .say{display:none}
+body.mini .top{display:flex;align-items:center;gap:clamp(8px,3vw,18px);width:100%}
+body.mini .dev{width:min(42vw,calc(100vh - 28px),260px);margin:0;flex:none}
+body.mini .pal{width:28%;top:-8%;right:-6%}
+body.mini .side{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(2px,1.2vh,8px);min-width:0}
+body.mini .read{margin-top:0}
+body.mini .left{font-size:clamp(30px,min(12vw,17vh),58px)}
+body.mini .ph{font-size:12px;margin-top:4px}
+body.mini .motto{display:block;font-size:clamp(12px,4.6vh,15px);margin:0;line-height:1.3;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+body.mini .motto[hidden]{display:none}
+body.mini .ctl{margin-top:2px;gap:5px;flex-wrap:nowrap}
+body.mini .btn{height:clamp(30px,13vh,38px);padding:0 11px;font-size:13.5px}
+body.mini .btn.big{min-width:0;font-size:15px}
+body.mini .miniX{display:grid;place-items:center;width:30px;height:30px;padding:0;position:fixed;top:8px;right:8px;z-index:5}
+body.mini .miniToday{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute)}
+.miniToday svg{width:16px;height:16px}
+@media (max-height:150px){body.mini .ph,body.mini .miniToday{display:none}}
+</style>
+  <div class="side">
+    <div class="read"><div class="left num" id="left">25:00</div><div class="ph"><span id="ph">집중</span><span class="sets" id="sets"></span></div></div>
+    <div class="motto" id="motto" hidden></div>
+    <div class="hint" id="hint">멈춘 상태에서 다이얼을 끌면 시간을 맞출 수 있어요</div>
+    <div class="ctl">
+      <button class="btn big" id="go">시작</button>
+      <button class="btn" id="reset" title="이번 단계를 처음부터">처음부터</button>
+      <button class="btn" id="skip" title="다음 단계로">건너뛰기</button>
+    </div>
+    <span id="curTask"></span>
+    <div class="miniToday" id="miniToday"></div>
+  </div>
+  </div>
+  <div class="lockon" id="lockon"></div>
+  <div class="msg" id="msg"></div>
+
+  <div class="deco">
+    <div>모양
+      <button class="shp" data-s="square" title="네모"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="5" fill="currentColor"/></svg></button>
+      <button class="shp" data-s="round" title="동그라미"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/></svg></button>
+      <button class="shp" data-s="flower" title="꽃"><svg viewBox="0 0 20 20"><path id="mFlower" fill="currentColor"/></svg></button>
+      <button class="shp" data-s="cloud" title="구름"><svg viewBox="0 0 20 20"><path id="mCloud" fill="currentColor"/></svg></button>
+    </div>
+    <div>색
+      <button class="sw" data-c="cream" title="크림" style="background:#f4f1ea"></button>
+      <button class="sw" data-c="yellow" title="옐로" style="background:#f0ad2e"></button>
+      <button class="sw" data-c="green" title="그린" style="background:#2e5b44"></button>
+      <button class="sw" data-c="sky" title="하늘 (배경 체크)" style="background:#a9d8f5"></button>
+    </div>
+  </div>
+
+  <form class="task" id="tf"><input id="task" placeholder="지금 집중할 일 (예: 공고문 검토)" maxlength="60"></form>
+
+  <div class="ctl" id="installRow" hidden style="margin-top:12px"><button class="btn" id="install">홈 화면에 추가</button></div>
+
+  <details class="card bask" id="bask">
+    <summary>
+      <svg class="basket" id="basketSvg" viewBox="0 0 160 104" aria-hidden="true"></svg>
+      <div class="bt"><b>오늘 딴 토마토</b><span id="today">0개 · 0분</span><small id="baskHint">눌러서 기록 보기</small></div>
+    </summary>
+    <ul class="log" id="log"></ul>
+  </details>
+
+  <details class="card">
+    <summary>설정</summary>
+    <div class="grid">
+      <label>집중(분)<input type="number" id="sf" min="1" max="60"></label>
+      <label>짧은 휴식(분)<input type="number" id="ss" min="1" max="60"></label>
+      <label>긴 휴식(분)<input type="number" id="sl" min="1" max="60"></label>
+      <label>긴 휴식까지 집중 횟수<input type="number" id="se" min="2" max="10"></label>
+      <label class="chk"><input type="checkbox" id="sa">다음 단계 자동 시작</label>
+      <label class="chk"><input type="checkbox" id="sb">끝날 때 알림음</label>
+      <label class="chk"><input type="checkbox" id="sn">끝날 때 안내창·알림</label>
+      <label class="chk"><input type="checkbox" id="sm">잠금화면에서 조작</label>
+      <label class="chk"><input type="checkbox" id="sk">화면 켜 두기</label>
+    </div>
+    <p class="tip"><b>잠금화면에서 조작</b>을 켜 두면 시작할 때 들리지 않는 소리를 틀어 둬요. 그래서 화면을 꺼도 타이머가 계속 돌고, 잠금화면·알림창의 음악 조작 버튼으로 일시정지·계속·건너뛰기를 누를 수 있어요. 음악 앱을 듣는 중이었다면 그 음악은 멈춰요.</p>
+    <p class="tip">다이얼은 한 바퀴가 60분이에요. 앱을 닫았다 열어도 타이머는 이어서 흘러가요. 기록은 이 휴대폰에만 저장돼요.</p>
+    <p class="tip" id="ver">Jinnie 뽀모도로 모바일 v1 · 2026-12-15</p>
+  </details>
+  <div class="done" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="doneH">
+    <div class="doneCard"><div class="doneIc" id="doneIc">🍅</div><b id="doneH"></b><p id="doneS"></p>
+      <div class="doneBtns"><button class="btn big" id="doneGo">바로 시작</button><button class="btn" id="doneOk">확인</button></div></div>
+  </div>
+</div>
+
+<script>
+{
+let PIPW=null;
+const $=id=>document.getElementById(id)||(PIPW&&PIPW.document.getElementById(id));
+const K='pomo-';
+const load=(k,d)=>{try{const v=localStorage.getItem(K+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
+const NAME={focus:'집중',short:'짧은 휴식',long:'긴 휴식'};
+const APP='Jinnie 뽀모도로';
+
+let C=Object.assign({focus:25,short:5,long:15,every:4,auto:false,beep:true,notify:true,lock:true,awake:false},load('cfg',{}));
+for(const k of ['focus','short','long'])C[k]=Math.min(60,C[k]);
+let S=Object.assign({phase:'focus',endAt:null,remain:null,done:0,plan:null},load('st',{}));
+const EMBED=false;
+let LOG=EMBED?[]:load('log',[]);
+let lastTick='',lastBg='';
+function sendBg(){return;const cs=getComputedStyle(document.body),bg=mini?cs.backgroundColor:'',img=mini?cs.backgroundImage:'',k=bg+img;if(k!==lastBg){lastBg=k;parent.postMessage({type:'pomo-bg',bg,img:img==='none'?'':img,size:cs.backgroundSize},'*')}}
+let look=Object.assign({shape:'square',color:'cream'},load('look',{}));
+let D=null,actx=null,lastTray='';
+
+const dur=p=>C[p]*60000;
+const plan=()=>S.plan??dur(S.phase);
+const remain=()=>S.endAt?Math.max(0,S.endAt-Date.now()):(S.remain??plan());
+const running=()=>!!S.endAt;
+const persist=()=>save('st',S);
+const pad=n=>String(n).padStart(2,'0');
+const mmss=ms=>{const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)};
+const todayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+/* ---------- 본체 모양 ---------- */
+const CX=150,CY=150;
+function polar(rf,n=180){let d='';for(let i=0;i<=n;i++){const t=i/n*Math.PI*2,r=rf(t);d+=(i?'L':'M')+(CX+Math.sin(t)*r).toFixed(2)+' '+(CY-Math.cos(t)*r).toFixed(2)}return d+'Z'}
+const rrect=(x,y,w,h,r)=>`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
+const flower=(a,b)=>polar(t=>a+b*Math.cos(5*t));
+/* 구름: 둥근 혹 8개가 이어진 모양 */
+const cloud=(a,b)=>polar(t=>a+b*Math.abs(Math.cos(4*t+Math.PI/8)),360);
+const SHAPES={
+  square:{shell:rrect(14,14,272,272,70),rim:rrect(34,34,232,232,50),face:rrect(40,40,220,220,44)},
+  round:{shell:polar(()=>140),rim:polar(()=>119),face:polar(()=>114)},
+  flower:{shell:flower(134,15),rim:flower(116,12),face:flower(112,11)},
+  cloud:{shell:cloud(120,16),rim:cloud(104,13),face:cloud(100,12)}
+};
+function applyLook(){
+  const sh=SHAPES[look.shape]||SHAPES.square;
+  $('shell').setAttribute('d',sh.shell);$('shellHi').setAttribute('d',sh.shell);$('rim').setAttribute('d',sh.rim);
+  for(const id of ['face','faceGrid','faceIn','faceClipP'])$(id).setAttribute('d',sh.face);
+  $('dial').setAttribute('transform',look.shape==='flower'||look.shape==='cloud'?'translate(150 150) scale(.9) translate(-150 -150)':'');
+  $('faceGrid').style.display=look.color==='yellow'?'':'none';
+  document.body.classList.remove('c-yellow','c-green','c-sky');if(look.color!=='cream')document.body.classList.add('c-'+look.color);
+  $('nums').setAttribute('font-weight',look.color==='yellow'?'700':look.color==='green'?'300':'500');
+  $('nums').setAttribute('font-size',look.color==='yellow'?'17':'15');
+  for(const b of document.querySelectorAll('.shp'))b.classList.toggle('on',b.dataset.s===look.shape);
+  for(const b of document.querySelectorAll('.sw'))b.classList.toggle('on',b.dataset.c===look.color);
+}
+$('mCloud').setAttribute('d',(()=>{let d='';for(let i=0;i<=120;i++){const t=i/120*Math.PI*2,r=6.6+1.9*Math.abs(Math.cos(4*t+Math.PI/8));d+=(i?'L':'M')+(10+Math.sin(t)*r).toFixed(2)+' '+(10-Math.cos(t)*r).toFixed(2)}return d+'Z'})());
+$('mFlower').setAttribute('d',(()=>{let d='';for(let i=0;i<=90;i++){const t=i/90*Math.PI*2,r=7+1.8*Math.cos(5*t);d+=(i?'L':'M')+(10+Math.sin(t)*r).toFixed(2)+' '+(10-Math.cos(t)*r).toFixed(2)}return d+'Z'})());
+for(const b of document.querySelectorAll('.shp'))b.onclick=()=>{look.shape=b.dataset.s;save('look',look);applyLook()};
+for(const b of document.querySelectorAll('.sw'))b.onclick=()=>{look.color=b.dataset.c;save('look',look);applyLook()};
+
+/* ---------- 눈금·숫자 ---------- */
+{let tk='',nm='';for(let i=0;i<60;i++){const a=i/60*Math.PI*2,big=i%5===0,r1=big?75:79,r2=85;
+  tk+=`<line x1="${(CX+Math.sin(a)*r1).toFixed(1)}" y1="${(CY-Math.cos(a)*r1).toFixed(1)}" x2="${(CX+Math.sin(a)*r2).toFixed(1)}" y2="${(CY-Math.cos(a)*r2).toFixed(1)}" stroke="var(--num)" stroke-width="${big?2.4:1.1}" stroke-linecap="round" opacity="${big?.85:.55}"/>`;
+  if(big)nm+=`<text x="${(CX+Math.sin(a)*97).toFixed(1)}" y="${(CY-Math.cos(a)*97).toFixed(1)}" fill="var(--num)">${i}</text>`}
+ $('ticks').innerHTML=tk;$('nums').innerHTML=nm}
+const R=86;
+function wedge(f){if(f<=0)return'';if(f>=.9999)return`M${CX} ${CY-R}A${R} ${R} 0 1 1 ${CX-.01} ${CY-R}Z`;const a=f*Math.PI*2,x=CX+Math.sin(a)*R,y=CY-Math.cos(a)*R;
+  return`M${CX} ${CY}L${CX} ${CY-R}A${R} ${R} 0 ${f>.5?1:0} 1 ${x.toFixed(2)} ${y.toFixed(2)}Z`}
+
+/* ---------- 다이얼 끌어서 맞추기 ---------- */
+let dragging=false;
+function setFromPointer(e){
+  const box=$('dial').ownerSVGElement.getBoundingClientRect(),sx=300/box.width;
+  const x=(e.clientX-box.left)*sx-CX,y=(e.clientY-box.top)*sx-CY;
+  let a=Math.atan2(x,-y);if(a<0)a+=Math.PI*2;
+  let m=Math.round(a/(Math.PI*2)*60);if(m===0)m=(S.remain??plan())>30*60000?60:1;
+  S.plan=m*60000;S.remain=null;persist();draw();
+}
+$('dial').addEventListener('pointerdown',e=>{if(running())return;dragging=true;$('dial').setPointerCapture(e.pointerId);setFromPointer(e)});
+$('dial').addEventListener('pointermove',e=>{if(dragging)setFromPointer(e)});
+$('dial').addEventListener('pointerup',()=>{dragging=false});
+$('dial').addEventListener('pointercancel',()=>{dragging=false});
+
+/* ---------- 각오 문구: ○○가(이) 아니면 죽음을! ---------- */
+function josa(w){const ch=w.replace(/[\s.!?~)\]"'”’]+$/,'').slice(-1),c=ch.charCodeAt(0);
+  if(c>=0xAC00&&c<=0xD7A3)return (c-0xAC00)%28?'이':'가';
+  if(/[0-9]/.test(ch))return '013678'.includes(ch)?'이':'가';
+  if(/[a-z]/i.test(ch))return /[lmnr]/i.test(ch)?'이':'가';
+  return '이(가)'}
+function tname(t){const w=String(t||'').trim().replace(/[\s.!?~]+$/,'');return !w?'기본 토마토':/토마토$/.test(w)?w:w+' 토마토'}
+function motto(t){const w=t.replace(/[\s.!?~]+$/,'');return w?`${w}${josa(w)} 아니면 죽음을!`:''}
+
+/* ---------- 화면 ---------- */
+function draw(){
+  const r=remain();
+  $('disc').setAttribute('d',wedge(Math.min(1,r/3600000)));
+  $('left').textContent=mmss(r);
+  $('ph').textContent=NAME[S.phase]+(running()?'':' · 멈춤');
+  document.body.classList.toggle('brk',S.phase!=='focus');document.body.classList.toggle('run',running());
+  for(const b of $('tabs').children){const on=b.dataset.p===S.phase;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
+  $('go').textContent=running()?'일시정지':(r<plan()?'계속':'시작');
+  const sets=Array.from({length:C.every},(_,i)=>`<i class="${i<S.done?'f':''}"></i>`).join('');
+  if($('sets').dataset.k!==sets){$('sets').innerHTML=sets;$('sets').dataset.k=sets}
+  $('hint').style.visibility=running()?'hidden':'visible';
+  const t=$('task').value.trim(),mt=motto(t);
+  $('curTask').textContent=S.phase==='focus'?(mt||'집중 중'):NAME[S.phase];
+  const showM=S.phase==='focus'&&!!mt;$('motto').hidden=!showM;if(showM&&$('motto').textContent!==mt)$('motto').textContent=mt;
+  document.title=BLINK?(blinkOn?BLINKT:'⏰ '+APP):(running()?mmss(r)+' '+NAME[S.phase]+' · ':'')+APP;
+  tray(r);
+  syncMedia(r);
+}
+/* 바구니: 토마토를 아래부터 쌓아요 */
+const SPOTS=[[52,52],[80,54],[108,52],[30,55],[130,55],[66,40],[94,40],[40,42],[120,42],[80,28],[54,29],[106,29],[80,16]];
+function tomatoAt(x,y,cls){return `<g class="${cls}" transform="translate(${x} ${y})"><circle r="12" fill="#ef4b36"/><circle r="12" fill="none" stroke="#c9341f" stroke-opacity=".45" stroke-width="1.2"/>
+  <ellipse cx="-4.5" cy="-4" rx="2.2" ry="3.6" fill="#fff" opacity=".5" transform="rotate(-30 -4.5 -4)"/><path d="M0 -11l-5-3 3 4-5 1 5 1-2 3 4-2 4 2-2-3 5-1-5-1 3-4z" fill="#3a9a52"/></g>`}
+let lastCount=null;
+function drawBasket(n){
+  let t='';const show=Math.min(n,SPOTS.length);
+  for(let i=0;i<show;i++){const [x,y]=SPOTS[i];t+=tomatoAt(x,y,lastCount!==null&&i>=lastCount?'drop':'')}
+  const more=n>SPOTS.length?`<g transform="translate(140 14)"><circle r="13" fill="var(--ink)"/><text y="1" fill="var(--panel)" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Outfit,sans-serif">+${n-SPOTS.length}</text></g>`:'';
+  const weave=[0,1,2].map(i=>`<path d="M${18+i*2} ${72+i*9}H${142-i*2}" stroke="#8a5a2b" stroke-opacity=".45" stroke-width="1.5"/>`).join('')+
+    [32,52,72,92,112,128].map(x=>`<path d="M${x} 66L${x+(x<80?4:x>80?-4:0)} 100" stroke="#8a5a2b" stroke-opacity=".3" stroke-width="1.3"/>`).join('');
+  $('basketSvg').innerHTML=
+    `<path d="M34 70C34 18 126 18 126 70" fill="none" stroke="#b07a3f" stroke-width="6" stroke-linecap="round"/>`+t+
+    `<path d="M10 64H150L138 101H22Z" fill="#d39a55"/>`+weave+
+    `<rect x="6" y="60" width="148" height="10" rx="5" fill="#c08440"/><rect x="6" y="60" width="148" height="4" rx="2" fill="#fff" opacity=".2"/>`+
+    (n?'':`<text x="80" y="48" text-anchor="middle" font-size="11" fill="var(--mute)">비어 있어요</text>`)+more;
+  lastCount=n;
+}
+$('bask').open=load('baskOpen',false);
+$('bask').addEventListener('toggle',()=>save('baskOpen',$('bask').open));
+function drawLog(){
+  const k=todayKey(),list=LOG.filter(x=>x.d===k),box=$('log');box.innerHTML='';
+  $('today').textContent=`${list.length}개 · ${list.reduce((a,x)=>a+x.m,0)}분`;
+  drawBasket(list.length);
+  $('miniToday').innerHTML='<svg viewBox="-13 -16 26 29"><circle r="12" fill="#ef4b36"/><path d="M0 -11l-5-3 3 4-5 1 5 1-2 3 4-2 4 2-2-3 5-1-5-1 3-4z" fill="#3a9a52"/></svg>';
+  $('miniToday').append(`오늘 ${list.length}개 · ${list.reduce((a,x)=>a+x.m,0)}분`);
+  if(!list.length){box.innerHTML='<li class="empty">아직 완료한 집중이 없어요.</li>';return}
+  for(const x of [...list].reverse()){const li=document.createElement('li');const tm=document.createElement('time');tm.textContent=x.t;
+    const sp=document.createElement('span');sp.textContent=tname(x.task);const em=document.createElement('em');em.textContent=x.m+'분';li.append(tm,sp,em);box.appendChild(li)}
+}
+
+/* ---------- 동작 ---------- */
+function start(){askNotify();if(running())return;S.endAt=Date.now()+remain();S.remain=null;persist();ensureAudio();draw()}
+function pause(){if(!running())return;S.remain=remain();S.endAt=null;persist();draw()}
+function setPhase(p,auto){S.phase=p;S.endAt=null;S.remain=null;S.plan=null;if(auto)S.endAt=Date.now()+dur(p);persist();draw()}
+function finish(){
+  chime();
+  const was=S.phase,mins=Math.round(plan()/60000);
+  if(was==='focus'){const n=new Date();LOG.push({d:todayKey(n),t:`${pad(n.getHours())}:${pad(n.getMinutes())}`,task:$('task').value.trim(),m:mins});
+    const cut=todayKey(new Date(Date.now()-13*864e5));LOG=LOG.filter(x=>x.d>=cut);save('log',LOG);S.done++;drawLog()}
+  let next='focus';if(was==='focus'){next=S.done>=C.every?'long':'short'}else if(was==='long')S.done=0;
+  setPhase(next,C.auto);
+  const text=was==='focus'?`${tname($('task').value.trim())} 하나 땄어요! ${NAME[next]} ${C[next]}분이에요.`:`휴식 끝! 다시 집중할 시간이에요.`;
+  $('msg').textContent=text;say(was==='focus'?`${tname($('task').value.trim())} 완성!`:'다시 힘내요!');
+  if(C.notify){const t0=tname($('task').value.trim()),head=was==='focus'?`${t0} 완성!`:'휴식 끝!',sub=was==='focus'?`${NAME[next]} ${C[next]}분이에요.`:'다시 집중할 시간이에요.';
+    alertDone(was==='focus'?'🍅':'☕',head,sub);
+    if(document.hidden)sysNotify(head,sub)}
+}
+/* ---------- 끝났을 때 안내창 · 탭 제목 깜빡임 · Windows 알림 ---------- */
+let BLINK=null,blinkOn=false,BLINKT='';
+const isEmbed=()=>typeof EMBED!=='undefined'&&EMBED;
+function blinkTitle(t){clearInterval(BLINK);BLINK=null;blinkOn=false;if(t){BLINKT=t;BLINK=setInterval(()=>{blinkOn=!blinkOn;draw()},900)}draw()}
+function alertDone(ic,head,sub){
+  if(isEmbed()){parent.postMessage({type:'pomo-alert',ic,head,sub,go:!running()},'*');return}
+  $('doneIc').textContent=ic;$('doneH').textContent=head;$('doneS').textContent=sub;$('doneGo').hidden=running();$('done').hidden=false;
+  blinkTitle(ic+' '+head);setTimeout(()=>$('doneOk').focus(),50)}
+function closeDone(){$('done').hidden=true;blinkTitle('')}
+$('doneOk').onclick=closeDone;$('doneGo').onclick=()=>{closeDone();start()};
+$('done').addEventListener('click',e=>{if(e.target===$('done'))closeDone()});
+function sysNotify(head,sub){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body:sub,tag:'pomo',renotify:true,icon:'icon-192.png',badge:'icon-192.png',vibrate:[300,120,300]};
+  if(navigator.serviceWorker?.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(head,o)).catch(()=>{});else{const n=new Notification(head,o);n.onclick=()=>{try{window.focus()}catch(e){}n.close()}}}catch(e){}}
+function askNotify(){try{if(C.notify&&!D&&!isEmbed()&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}}
+$('go').onclick=()=>{running()?pause():start();$('msg').textContent=''};
+$('reset').onclick=()=>setPhase(S.phase,false);
+$('skip').onclick=()=>{if(S.phase==='focus'){if(S.done+1>=C.every){S.done=C.every;setPhase('long',C.auto)}else{S.done++;setPhase('short',C.auto)}}else{if(S.phase==='long')S.done=0;setPhase('focus',C.auto)}};
+for(const b of $('tabs').children)b.onclick=()=>{if(b.dataset.p!==S.phase)setPhase(b.dataset.p,false)};
+$('task').value=load('task','');
+$('task').addEventListener('input',()=>{save('task',$('task').value);draw()});
+$('tf').addEventListener('submit',e=>{e.preventDefault();$('task').blur();if(!running())start()});
+const spaceKey=e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}};
+document.addEventListener('keydown',spaceKey);
+
+/* ---------- 소리: 주방 타이머 따르릉 ---------- */
+function ensureAudio(){if(!actx){try{actx=new AudioContext()}catch(e){}}actx?.resume?.()}
+function ring(){if(!actx)return;for(let k=0;k<3;k++)for(let i=0;i<6;i++){try{const t=actx.currentTime+k*.6+i*.06,o=actx.createOscillator(),g=actx.createGain();
+  o.type='square';o.frequency.value=2100;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.06)}catch(e){}}}
+
+/* ---------- 설정 ---------- */
+const fld={sf:'focus',ss:'short',sl:'long',se:'every'};
+for(const [id,k] of Object.entries(fld)){$(id).value=C[k];$(id).addEventListener('change',()=>{const v=Math.round(+$(id).value);if(v>=+$(id).min&&v<=+$(id).max){C[k]=v;save('cfg',C);draw()}else $(id).value=C[k]})}
+const chk={sa:'auto',sb:'beep',sn:'notify',sm:'lock',sk:'awake'};
+for(const [id,k] of Object.entries(chk)){$(id).checked=C[k];$(id).onchange=()=>{C[k]=$(id).checked;save('cfg',C);if(k==='beep'&&C.beep){ensureAudio();ring()}if(k==='notify'&&C.notify){askNotify()}if(k==='lock'||k==='awake')draw()}}
+
+/* ---------- 토마토 친구 ---------- */
+const LINES={run:['집중 집중!','조금만 더!','잘하고 있어요','흔들리지 말고!'],brk:['쿨쿨…','물 한 잔 어때요?','기지개 쭉!','눈도 쉬어 주세요'],stop:['언제든 시작해요','오늘 할 일은?','준비됐어요!']};
+let sayT=null;
+function say(t){const el=$('say');el.textContent=t;el.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>el.classList.remove('on'),2200)}
+$('pal').addEventListener('click',()=>{const p=$('pal');p.classList.remove('wig');void p.offsetWidth;p.classList.add('wig');
+  const k=S.phase!=='focus'?'brk':running()?'run':'stop';const a=LINES[k];const mt=motto($('task').value.trim());say(k==='run'&&mt&&Math.random()<.5?mt:a[Math.floor(Math.random()*a.length)])});
+
+/* ---------- 루프 ---------- */
+function tick(){if(running()&&remain()<=0)finish();draw()}
+setInterval(tick,250);
+document.addEventListener('visibilitychange',tick);
+
+/* ---------- 아이콘 ---------- */
+function timerIcon(size,face){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.scale(size/256,size/256);
+  // 크게 꽉 차는 토마토: 작은 작업 표시줄에서도 잘 보이게
+  g.fillStyle='#e8392a';g.beginPath();g.ellipse(128,150,120,100,0,0,Math.PI*2);g.fill();
+  g.fillStyle='#c42a1d';g.beginPath();g.ellipse(150,170,92,74,0,0,Math.PI*2);g.globalAlpha=.35;g.fill();g.globalAlpha=1;
+  g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.ellipse(62,118,16,30,-.6,0,Math.PI*2);g.fill();
+  g.fillStyle='#2f9b48';for(let i=0;i<5;i++){g.save();g.translate(128,62);g.rotate(i/5*Math.PI*2-Math.PI/2);g.beginPath();g.ellipse(36,0,40,15,0,0,Math.PI*2);g.fill();g.restore()}
+  g.strokeStyle='#1f7a35';g.lineWidth=16;g.lineCap='round';g.beginPath();g.moveTo(126,60);g.quadraticCurveTo(124,26,150,10);g.stroke();
+  if(face){g.fillStyle='#3b1510';g.beginPath();g.ellipse(94,150,11,14,0,0,Math.PI*2);g.ellipse(162,150,11,14,0,0,Math.PI*2);g.fill();
+    g.fillStyle='#ffa494';g.beginPath();g.ellipse(70,178,17,10,0,0,Math.PI*2);g.ellipse(186,178,17,10,0,0,Math.PI*2);g.fill();
+    g.strokeStyle='#3b1510';g.lineWidth=8;g.beginPath();g.moveTo(114,174);g.quadraticCurveTo(128,188,142,174);g.stroke()}
+  return c.toDataURL('image/png')}
+let mini=false;const tray=()=>{};
+/* ---------- 휴대폰: 잠금화면 조작 · 백그라운드 ---------- */
+/* 들리지 않는 오디오를 틀어 두면 화면이 꺼져도 페이지가 살아 있고, 잠금화면에 음악 조작 버튼이 떠요. */
+const MS='mediaSession' in navigator;
+function wav(sec,rate,fn){const n=Math.floor(sec*rate),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-32767,Math.min(32767,Math.round(fn(i/rate)*32767))),true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+/* 조용한 반복 트랙(10초) — 아주 작은 떨림만 있어서 귀에는 안 들려요 */
+const SIL=wav(10,8000,t=>Math.sin(t*2*Math.PI*40)*.00008);
+/* 주방 타이머 따르릉 — 화면이 꺼져 있어도 같은 오디오로 울려요 */
+const RING=wav(2.2,22050,t=>{let s=0;for(let k=0;k<3;k++)for(let i=0;i<6;i++){const t0=k*.6+i*.06,d=t-t0;if(d>=0&&d<.06){const env=d<.005?d/.005:Math.exp(-(d-.005)*90);s+=(Math.sin(2*Math.PI*2100*d)>0?1:-1)*.32*env}}return s});
+const au=new Audio();au.preload='auto';au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.loop=true;au.src=SIL;
+let auSrc=SIL,ringing=false,unlocked=false,lastMeta='',lastPos='';
+const lockActive=()=>C.lock&&unlocked;
+function setSrc(u,loop){if(auSrc!==u){auSrc=u;au.src=u}au.loop=loop}
+function auPlay(){const p=au.play();if(p&&p.then)p.then(()=>{unlocked=true;showLock()}).catch(()=>{showLock()});}
+au.addEventListener('timeupdate',tick);
+au.addEventListener('ended',()=>{if(!ringing)return;ringing=false;setSrc(SIL,true);if(running()&&C.lock)auPlay();else au.pause();lastMeta='';lastPos='';draw()});
+function chime(){
+  try{navigator.vibrate?.([400,150,400,150,400])}catch(e){}
+  if(!C.beep)return;
+  if(lockActive()&&!au.paused){ringing=true;setSrc(RING,false);au.currentTime=0;auPlay();return}
+  ring()}
+const ART=[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}];
+function syncMedia(r){
+  keepAwake();
+  if(!C.lock){if(!ringing&&!au.paused)au.pause();if(MS&&lastMeta){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none';lastMeta=''}showLock();return}
+  const run=running();
+  if(!ringing){if(run){setSrc(SIL,true);if(au.paused&&unlocked)auPlay()}else if(!au.paused)au.pause()}
+  if(!MS)return showLock();
+  const task=$('task').value.trim(),left=Math.ceil(r/60000);
+  const title=S.phase==='focus'?(task?`🍅 ${task}`:'🍅 집중'):(S.phase==='short'?'☕ 짧은 휴식':'🌿 긴 휴식');
+  const artist=run?`${NAME[S.phase]} · ${left}분 남음`:(r<plan()?`멈춤 · ${mmss(r)} 남음 · ▶ 계속`:`${NAME[S.phase]} ${Math.round(plan()/60000)}분 · ▶ 시작`);
+  const mk=title+'|'+artist;
+  if(mk!==lastMeta){lastMeta=mk;try{navigator.mediaSession.metadata=new MediaMetadata({title,artist,album:'Jinnie 뽀모도로',artwork:ART})}catch(e){}}
+  try{navigator.mediaSession.playbackState=run||ringing?'playing':'paused'}catch(e){}
+  const dur=Math.max(1,plan()/1000),pos=Math.min(dur,Math.max(0,(plan()-r)/1000)),pk=run+'|'+Math.round(dur)+'|'+Math.round(pos/5);
+  if(pk!==lastPos&&navigator.mediaSession.setPositionState){lastPos=pk;try{navigator.mediaSession.setPositionState({duration:dur,position:pos,playbackRate:1})}catch(e){}}
+  showLock()}
+function showLock(){const el=$('lockon');if(!el)return;
+  if(!C.lock){el.innerHTML='';return}
+  if(running()&&au.paused&&!ringing){el.textContent='화면을 한 번 누르면 잠금화면 조작이 켜져요';return}
+  el.innerHTML=running()&&!au.paused?'<i></i>화면을 꺼도 계속 돌아요 · 잠금화면에서 조작할 수 있어요':''}
+if(MS){const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};
+  h('play',()=>{unlocked=true;if(!running())start();else auPlay();$('msg').textContent=''});
+  h('pause',()=>{pause()});
+  h('stop',()=>{pause()});
+  h('nexttrack',()=>$('skip').click());
+  h('previoustrack',()=>$('reset').click());
+  h('seekbackward',null);h('seekforward',null);h('seekto',null)}
+/* 시작 버튼을 누르는 순간(사용자 동작) 오디오를 깨워 둬요 — 휴대폰은 그때만 소리를 틀 수 있어요 */
+const wake=()=>{if(C.lock&&running()&&au.paused&&!ringing){setSrc(SIL,true);auPlay()}};
+document.addEventListener('pointerdown',wake,true);
+$('go').addEventListener('click',()=>{unlocked=true;if(C.lock&&running()&&au.paused){setSrc(SIL,true);auPlay()}});
+for(const id of ['doneGo','skip','reset'])$(id).addEventListener('click',()=>{unlocked=true});
+/* 화면 켜 두기 */
+let WL=null,wlBusy=false;
+async function keepAwake(){const want=C.awake&&running()&&document.visibilityState==='visible'&&'wakeLock' in navigator;
+  if(want&&!WL&&!wlBusy){wlBusy=true;try{WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}catch(e){WL=null}wlBusy=false}
+  else if(!want&&WL){const w=WL;WL=null;w.release().catch(()=>{})}}
+/* 홈 화면에 추가 */
+{const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let bip=null;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('installRow').hidden=false});
+  $('install').onclick=async()=>{if(bip){bip.prompt();await bip.userChoice.catch(()=>{});bip=null;$('installRow').hidden=true}else if(ios)$('msg').textContent='Safari 아래쪽 공유 버튼 → 홈 화면에 추가를 눌러 주세요.'};
+  if(!standalone&&ios)$('installRow').hidden=false}
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- 시작 ---------- */
+applyLook();
+if(running()&&remain()<=0)finish();
+draw();drawLog();
+}
+</script>
+</body>
+</html>
